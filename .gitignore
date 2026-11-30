@@ -1,0 +1,11 @@
+node_modules/
+.wrangler/
+.dev.vars
+.env*
+.DS_Store
+# Your reference photos and their base64 copies never go in the repo.
+src/refs/
+refs/
+*.jpg
+*.jpeg
+*.heic

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Send Me Anywhere</title>
+  <meta name="description" content="Type a place or a moment in time, and an AI image model puts me there.">
+  <meta property="og:title" content="Send Me Anywhere">
+  <meta property="og:description" content="Type a place or a moment in time, and an AI image model puts me there.">
+  <meta name="theme-color" content="#F6F3EC">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/send/send.css">
+</head>
+<body>
+
+<header class="topbar">
+  <a class="wordmark" href="/send/">Send Me Anywhere</a>
+</header>
+
+<main class="send-main">
+  <section class="send-intro">
+    <h1>Send Me Anywhere</h1>
+    <p class="section-intro">Type a place or a moment in time, and an AI image model will put me there. Claude reviews each request before the picture is made and checks the picture afterward.</p>
+  </section>
+
+  <section class="send-card" aria-label="Choose a destination">
+    <form id="send-form" autocomplete="off">
+      <label class="send-label" for="destination">Where should I go?</label>
+      <div class="send-row">
+        <input id="destination" name="destination" type="text" maxlength="200" required
+               placeholder="A lighthouse in Maine at sunrise">
+        <button type="button" class="btn btn-quiet" id="surprise">Surprise me</button>
+      </div>
+      <div class="send-row send-row-bottom">
+        <label class="send-era">
+          <span>Era</span>
+          <select id="era" name="era"><option value="">Any</option></select>
+          <input id="era-custom" type="text" maxlength="40" placeholder="e.g. 1776 or the Ice Age"
+                 aria-label="Your own era" hidden>
+        </label>
+        <button type="submit" class="btn" id="go">Send me <span aria-hidden="true">→</span></button>
+      </div>
+      <div id="turnstile" class="send-turnstile"></div>
+      <p class="send-fine" id="remaining" aria-live="polite"></p>
+    </form>
+  </section>
+
+  <section class="send-result" id="result" hidden aria-live="polite">
+    <div class="send-progress" id="progress">
+      <span class="spinner" aria-hidden="true"></span>
+      <span id="progress-text">Checking the request</span>
+    </div>
+    <p class="send-message" id="message" hidden></p>
+    <figure class="send-figure" id="figure" hidden>
+      <img id="result-img" alt="">
+      <figcaption>
+        <span id="result-title"></span>
+        <a class="btn" id="download" download>Download</a>
+      </figcaption>
+    </figure>
+    <details class="send-how" id="how" hidden>
+      <summary>How this picture was made</summary>
+      <dl id="how-list"></dl>
+    </details>
+  </section>
+
+  <section class="section" id="gallery-section">
+    <h2 class="section-title">Gallery</h2>
+    <p class="section-intro">A selection of places visitors have sent me.</p>
+    <ul class="send-gallery" id="gallery"></ul>
+    <p class="send-fine" id="gallery-empty" hidden>The gallery is empty for now.</p>
+    <dialog class="photo-viewer" id="photo-viewer" aria-label="Gallery picture">
+      <figure>
+        <img src="" alt="">
+        <figcaption><span class="viewer-place"></span><span class="viewer-meta"></span></figcaption>
+        <dl class="viewer-details" hidden></dl>
+      </figure>
+      <button type="button" class="viewer-btn viewer-close" aria-label="Close">×</button>
+      <button type="button" class="viewer-btn viewer-prev" aria-label="Previous picture">‹</button>
+      <button type="button" class="viewer-btn viewer-next" aria-label="Next picture">›</button>
+    </dialog>
+  </section>
+
+  <section class="section send-about">
+    <h2 class="section-title">How it works</h2>
+    <ol>
+      <li><strong>Screening.</strong> Claude Haiku reads the request, declines anything that doesn't belong on a personal website (real people, explicit or violent content, politics), and rewrites the rest as a short scene description.</li>
+      <li><strong>Drawing.</strong> Google's Gemini image model draws the scene, using four reference photos of me.</li>
+      <li><strong>Checking.</strong> Claude looks at the finished picture before it is shown.</li>
+    </ol>
+    <p>Each picture costs about five cents to make, so each visitor gets five a day. Pictures appear in the gallery only after I've seen them, along with what was typed, how long the picture took and what it cost. The site keeps your request text and a scrambled version of your IP address for rate limiting, not the address itself.</p>
+    <p class="stack">Claude Haiku · Gemini · Cloudflare Workers, D1 and R2</p>
+  </section>
+</main>
+
+<footer class="footer">
+  <p class="fine">Built with <a href="https://github.com/boilermike1/send-me-anywhere" rel="noopener">send-me-anywhere</a>.</p>
+</footer>
+
+<script src="/send/send.js"></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad" async defer></script>
+</body>
+</html>

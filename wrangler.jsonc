@@ -1,0 +1,43 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "send-me-anywhere",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-12",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "public",
+    "binding": "ASSETS",
+    // Only these paths reach the Worker; everything else is served as static files.
+    "run_worker_first": ["/api/*", "/img/*", "/admin", "/admin/*"]
+  },
+  // The four reference photos are bundled into the Worker as base64 text (src/refs/, git-ignored).
+  "rules": [{ "type": "Text", "globs": ["**/*.b64"], "fallthrough": true }],
+  "vars": {
+    // Your name, used in the screening and image-check prompts.
+    "PERSON_NAME": "the site owner",
+    // Optional: a distinctive feature the image model should keep, e.g. "short gray beard".
+    "APPEARANCE_NOTE": "",
+    "SEND_ENABLED": "true",
+    // Total spend per day (all visitors), sends per visitor per day, and Gemini's price per image.
+    "DAILY_BUDGET_USD": "3",
+    "VISITOR_DAILY_LIMIT": "5",
+    "GEMINI_COST_PER_IMAGE": "0.046",
+    // Fill these in at launch (see README). The site key below is Cloudflare's always-pass
+    // test key, fine for local development only.
+    "TURNSTILE_SITE_KEY": "1x00000000000000000000AA",
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": ""
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "send-me-anywhere",
+      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    { "binding": "IMAGES", "bucket_name": "send-me-anywhere-images" }
+  ]
+}

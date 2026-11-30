@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Send Me Anywhere Admin</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    main { max-width: 1180px; }
+    h1 { font-size: 36px; margin: 24px 0 16px; }
+    .stats { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+    .stat { background: var(--tile); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; min-width: 140px; }
+    .stat b { display: block; font-family: var(--font-display); font-size: 26px; }
+    .stat span { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .tabs button, .acts button {
+      font: inherit; font-size: 14px; cursor: pointer; border: 1px solid var(--line);
+      background: var(--tile); color: var(--ink); border-radius: 999px; padding: 6px 14px;
+    }
+    .tabs button[aria-pressed="true"] { background: var(--navy); color: #fff; border-color: transparent; }
+    .grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+    .card { background: var(--tile); border: 1px solid var(--line); border-radius: 16px; padding: 12px; font-size: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .card img { width: 100%; aspect-ratio: 3/2; object-fit: cover; border-radius: 10px; background: var(--stone); }
+    .card .noimg { aspect-ratio: 3/2; display: grid; place-items: center; border-radius: 10px; background: var(--stone); color: var(--ink-3); }
+    .card .input { font-weight: 600; }
+    .card .meta { font-family: var(--font-mono); font-size: 12px; color: var(--ink-3); margin: 0; }
+    .card .note { color: var(--ink-2); }
+    .pill { display: inline-block; font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; border-radius: 999px; padding: 1px 8px; margin-right: 4px; background: var(--stone); }
+    .pill.done { background: var(--sage); color: var(--sage-ink); }
+    .pill.blocked, .pill.refused, .pill.error { background: var(--sand); color: var(--sand-ink); }
+    .pill.approved { background: var(--navy); color: #fff; }
+    .acts { display: flex; gap: 6px; margin-top: auto; }
+    .acts button.on { background: var(--accent); color: #fff; border-color: transparent; }
+    details summary { cursor: pointer; color: var(--ink-3); font-size: 13px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Send Me Anywhere · Admin</h1>
+  <div class="stats" id="stats"></div>
+  <div class="tabs" id="tabs">
+    <button data-f="review" aria-pressed="true">To review</button>
+    <button data-f="approved" aria-pressed="false">Approved</button>
+    <button data-f="blocked" aria-pressed="false">Blocked and errors</button>
+    <button data-f="all" aria-pressed="false">Everything</button>
+  </div>
+  <ul class="grid" id="grid"></ul>
+  <p id="empty" class="fine" hidden>Nothing here.</p>
+</main>
+<script>
+(() => {
+  let filter = "review";
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const money = (n) => "$" + Number(n || 0).toFixed(2);
+
+  async function load() {
+    const res = await fetch(`/api/admin/sends?filter=${filter}`);
+    if (!res.ok) { $("grid").innerHTML = `<li>Not authorized (${res.status}).</li>`; return; }
+    const d = await res.json();
+    $("stats").innerHTML = [
+      [d.today.sends, "sends today"], [money(d.today.spend) + " / " + money(d.budget), "spent today"],
+      [d.today.blocked || 0, "blocked today"], [money(d.week.spend), "last 7 days"], [d.week.sends, "sends, 7 days"],
+    ].map(([b, s]) => `<div class="stat"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
+    $("grid").innerHTML = d.items.map(card).join("");
+    $("empty").hidden = d.items.length > 0;
+  }
+
+  function card(r) {
+    const when = new Date(r.created_at).toLocaleString();
+    const img = r.image_key ? `<img loading="lazy" src="/api/admin/img/${r.id}" alt="">` : `<div class="noimg">No image</div>`;
+    const reason = r.screen_reason || "";
+    const acts = r.status === "done" ? `<div class="acts">
+        <button data-id="${r.id}" data-g="approved" class="${r.gallery === "approved" ? "on" : ""}">Approve</button>
+        <button data-id="${r.id}" data-g="hidden" class="${r.gallery === "hidden" ? "on" : ""}">Hide</button>
+        <button data-id="${r.id}" data-g="pending">Reset</button></div>` : "";
+    return `<li class="card">${img}
+      <div><span class="pill ${esc(r.status)}">${esc(r.status)}</span><span class="pill ${esc(r.gallery)}">${esc(r.gallery)}</span>${r.category && r.category !== "ok" ? `<span class="pill">${esc(r.category)}</span>` : ""}</div>
+      <div class="input">${esc(r.input)}${r.era ? ` <span class="meta">(${esc(r.era)})</span>` : ""}</div>
+      ${r.title ? `<div>${esc(r.title)}</div>` : ""}
+      ${reason ? `<div class="note">Told visitor: ${esc(reason)}</div>` : ""}
+      ${r.check_note ? `<div class="note">Check: ${esc(r.check_note)}</div>` : ""}
+      ${r.scene ? `<details><summary>Scene</summary>${esc(r.scene)}</details>` : ""}
+      <p class="meta">${esc(when)} · ${money(r.cost_usd)} · ${((r.ms || 0) / 1000).toFixed(1)}s · visitor ${esc(r.visitor)}</p>
+      ${acts}</li>`;
+  }
+
+  $("tabs").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    filter = b.dataset.f;
+    for (const x of $("tabs").children) x.setAttribute("aria-pressed", String(x === b));
+    load();
+  });
+  $("grid").addEventListener("click", async (e) => {
+    const b = e.target.closest("button[data-g]"); if (!b) return;
+    await fetch(`/api/admin/sends/${b.dataset.id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ gallery: b.dataset.g }) });
+    load();
+  });
+  load();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "name": "send-me-anywhere",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "refs": "node scripts/make-refs.mjs",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:local": "wrangler d1 migrations apply send-me-anywhere --local",
+    "db:remote": "wrangler d1 migrations apply send-me-anywhere --remote"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.10.0"
+  },
+  "devDependencies": {
+    "wrangler": "4.164.0"
+  }
+}
